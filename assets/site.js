@@ -95,3 +95,91 @@
     });
   }
 })();
+
+// ---------- 상품 쪽: 예상 금액 계산 + 로고 넣어 보기 (12-21, 비즈하우스 옵션 쪽을 본떠) ----------
+(function () {
+  var calc = document.getElementById('calc'); if (!calc) return;
+  var D; try { D = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(calc.querySelector('.calc-d').value), function (c) { return c.charCodeAt(0); }))); } catch (e) { return; }
+  var won = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
+  var qin = calc.querySelector('.q-in'), pr = calc.querySelector('.c-pr'), pk = calc.querySelector('.c-pk');
+  var tot = calc.querySelector('.c-tot'), br = calc.querySelector('.c-br'), warn = calc.querySelector('.c-warn'), go = document.querySelector('.c-go');
+  var moq = D.t[0][0];
+  var bx = calc.querySelector('.c-bx'); D.x = D.x || { per: [], lump: [], once: [], fee: [] };
+  function lab(x, o) { var l = x.a === null && o.lump.filter(function (y) { return y.n === x.n; })[0]; return x.n + (x.a === null ? ' (' + (l ? won(l.u) + '개 미만 전체 ' + won(l.t) + '원' : '견적 때') + ')' : x.a ? ' (+' + won(x.a) + '원)' : ' (무료)') + (x.min ? ' · ' + won(x.min) + '개 이상' : ''); }
+  function fill(sel, o, none, pickFirst) { if (!sel) return; sel.innerHTML = '<option value="-1">' + none + '</option>' + o.per.map(function (x, i) { return '<option value="' + i + '">' + lab(x, o) + '</option>'; }).join(''); var free = o.per.findIndex(function (x) { return x.a === 0; }); sel.value = pickFirst && o.per.length ? '0' : (free >= 0 ? String(free) : '-1'); }
+  fill(pr, D.p, '인쇄 없음', true); fill(bx, D.x, '상자 없음'); fill(pk, D.b, '포장 없음');
+  function q() { var v = parseInt(String(qin.value).replace(/[^\d]/g, ''), 10); return isNaN(v) ? 0 : v; }
+  function unit(n) { var u = D.t[0][1]; D.t.forEach(function (r) { if (n >= r[0]) u = r[1]; }); return u; }
+  function optCost(o, sel, n, lines) {
+    if (!sel || sel.value === '-1') return 0; var x = o.per[+sel.value]; if (!x) return 0;
+    if (x.min && n < x.min) { lines.push(x.n + '은(는) ' + won(x.min) + '개부터'); return 0; }
+    var l = o.lump.filter(function (y) { return y.n === x.n && n < y.u; })[0], c;
+    if (l) c = l.t; else if (x.a === null) { var l2 = o.lump.filter(function (y) { return y.n === x.n; })[0]; lines.push(x.n + ' 값은 ' + won(l2 ? l2.u : 0) + '개 이상이면 견적 때 알려 드립니다'); c = 0; } else c = x.a * n;
+    o.once.forEach(function (y) { c += y.t; });
+    (o.fee || []).forEach(function (y) { if (n < y.u) c += y.t; });
+    return c;
+  }
+  function run() {
+    var n = q(), w = [];
+    if (!n) { tot.textContent = '-'; br.textContent = ''; return; }
+    var u = unit(n), base = u * n, pc = optCost(D.p, pr, n, w), xc = optCost(D.x, bx, n, w), kc = optCost(D.b, pk, n, w), all = base + pc + xc + kc;
+    tot.textContent = won(all) + '원';
+    br.textContent = '상품 ' + won(u) + '원×' + won(n) + '개' + (pc ? ' + 인쇄 ' + won(pc) + '원' : '') + (xc ? ' + 상자 ' + won(xc) + '원' : '') + (kc ? ' + 포장 ' + won(kc) + '원' : '') + ' · 개당 약 ' + won(all / n) + '원';
+    if (n < moq) w.unshift('기본 수량(' + won(moq) + '개)보다 적습니다. 가능한지와 금액은 견적 때 알려 드립니다');
+    warn.hidden = !w.length; warn.textContent = w.join(' · ');
+    if (go) { var u2 = new URL(go.href, location.href); u2.searchParams.set('qty', n); go.href = u2.pathname + u2.search; }
+    var nm = function (o, sel) { return sel && sel.value !== '-1' ? o.per[+sel.value].n : ''; };
+    try { localStorage.setItem('ng_pick', JSON.stringify({ code: (go && new URL(go.href, location.href).searchParams.get('code')) || '', qty: n, print: nm(D.p, pr), pack: [nm(D.x, bx), nm(D.b, pk)].filter(Boolean).join(', '), est: all, mock: (window.__ngMock || '') })); } catch (e) {}
+  }
+  calc.querySelector('.q-m').addEventListener('click', function () { qin.value = Math.max(1, q() - 10); run(); });
+  calc.querySelector('.q-p').addEventListener('click', function () { qin.value = q() + 10; run(); });
+  [qin, pr, bx, pk].forEach(function (e) { if (e) e.addEventListener('input', run); });
+  if (go) go.addEventListener('click', run);
+  run(); window.__ngRun = run;
+})();
+(function () {
+  var stage = document.getElementById('mk'), tools = document.querySelector('.mk-tools'); if (!stage || !tools) return;
+  var base = stage.querySelector('.mk-base'), file = tools.querySelector('input[type=file]'), txt = tools.querySelector('.mk-txt');
+  var ctl = tools.querySelector('.mk-ctl'), size = tools.querySelector('.mk-size'), white = tools.querySelector('.mk-white'), mono = tools.querySelector('.mk-mono'), col = tools.querySelector('.mk-col');
+  var src = null, kind = '', cv = document.createElement('canvas'); cv.className = 'mk-logo'; cv.hidden = true; stage.appendChild(cv);
+  var pos = { x: 0.5, y: 0.5 };
+  function draw() {
+    if (!src && !kind) { cv.hidden = true; return; }
+    var W = stage.clientWidth, px = Math.round(W * size.value / 100), ctx = cv.getContext('2d');
+    if (kind === 'img') {
+      var r = src.naturalHeight / src.naturalWidth; cv.width = px; cv.height = Math.max(1, Math.round(px * r));
+      ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(src, 0, 0, cv.width, cv.height);
+      if (white.checked || mono.checked) { var im = ctx.getImageData(0, 0, cv.width, cv.height), d = im.data, c = col.value, cr = parseInt(c.substr(1, 2), 16), cg = parseInt(c.substr(3, 2), 16), cb = parseInt(c.substr(5, 2), 16);
+        for (var i = 0; i < d.length; i += 4) { var lum = (d[i] + d[i + 1] + d[i + 2]) / 3; if (white.checked && lum > 235) { d[i + 3] = 0; continue; } if (mono.checked && d[i + 3] > 40) { d[i] = cr; d[i + 1] = cg; d[i + 2] = cb; } }
+        ctx.putImageData(im, 0, 0); }
+    } else {
+      var t = txt.value.trim(); if (!t) { cv.hidden = true; return; }
+      var fs = Math.max(10, Math.round(px / Math.max(3, t.length) * 1.6)); ctx.font = '700 ' + fs + 'px "Pretendard Variable",Pretendard,sans-serif';
+      var w = Math.ceil(ctx.measureText(t).width) + 8; cv.width = w; cv.height = Math.round(fs * 1.4);
+      ctx.font = '700 ' + fs + 'px "Pretendard Variable",Pretendard,sans-serif'; ctx.fillStyle = col.value; ctx.textBaseline = 'middle'; ctx.fillText(t, 4, cv.height / 2);
+    }
+    cv.hidden = false; place(); save();
+  }
+  function place() { var bw = base.clientWidth, bh = base.clientHeight, ox = base.offsetLeft, oy = base.offsetTop;
+    cv.style.left = (ox + pos.x * bw - cv.width / 2) + 'px'; cv.style.top = (oy + pos.y * bh - cv.height / 2) + 'px'; }
+  function save() { try { var o = document.createElement('canvas'), n = 360, s = n / base.clientWidth; o.width = n; o.height = Math.round(base.clientHeight * s); var x = o.getContext('2d'); x.drawImage(base, 0, 0, o.width, o.height); x.drawImage(cv, (parseFloat(cv.style.left) - base.offsetLeft) * s, (parseFloat(cv.style.top) - base.offsetTop) * s, cv.width * s, cv.height * s); window.__ngMock = o.toDataURL('image/jpeg', .8); if (window.__ngRun) window.__ngRun(); } catch (e) {} }
+  file.addEventListener('change', function () { var f = file.files[0]; if (!f) return; if (f.size > 8e6) { alert('8MB 보다 작은 파일을 올려 주세요.'); return; }
+    var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { src = im; kind = 'img'; txt.value = ''; ctl.hidden = false; white.closest('label').hidden = false; draw(); if (innerWidth < 900) stage.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; im.src = rd.result; }; rd.readAsDataURL(f); });
+  txt.addEventListener('input', function () { kind = txt.value.trim() ? 'txt' : (src ? 'img' : ''); ctl.hidden = !kind; white.closest('label').hidden = kind === 'txt'; mono.closest('label').hidden = kind === 'txt'; if (kind === 'txt') src = null; draw(); });
+  [size, white, mono, col].forEach(function (e) { e.addEventListener('input', draw); });
+  tools.querySelector('.mk-reset').addEventListener('click', function () { src = null; kind = ''; txt.value = ''; file.value = ''; pos = { x: 0.5, y: 0.5 }; size.value = 26; ctl.hidden = true; cv.hidden = true; window.__ngMock = ''; if (window.__ngRun) window.__ngRun(); });
+  var drag = null;
+  cv.addEventListener('pointerdown', function (e) { drag = { sx: e.clientX, sy: e.clientY, px: pos.x, py: pos.y }; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+  cv.addEventListener('pointermove', function (e) { if (!drag) return; pos.x = Math.min(1, Math.max(0, drag.px + (e.clientX - drag.sx) / base.clientWidth)); pos.y = Math.min(1, Math.max(0, drag.py + (e.clientY - drag.sy) / base.clientHeight)); place(); });
+  cv.addEventListener('pointerup', function () { drag = null; save(); });
+  window.addEventListener('resize', draw);
+})();
+// 견적 양식: 상품 쪽에서 고른 구성·로고 미리 보기 이어 받기
+(function () {
+  var qf = document.getElementById('quoteForm'); if (!qf) return;
+  var p; try { p = JSON.parse(localStorage.getItem('ng_pick') || 'null'); } catch (e) { p = null; }
+  var code = new URLSearchParams(location.search).get('code'); if (!p || !code || p.code !== code) return;
+  var line = '고른 구성: ' + [p.print && '인쇄 ' + p.print, p.pack && '포장 ' + p.pack].filter(Boolean).join(', ') + (p.est ? ' · 예상 금액 ' + Math.round(p.est).toLocaleString('ko-KR') + '원(부가세·배송비 별도)' : '');
+  if (qf.memo && !qf.memo.value) qf.memo.value = line;
+  if (p.mock) { var box = document.createElement('div'); box.className = 'qmock'; box.innerHTML = '<img alt="상품 쪽에서 만들어 본 로고 미리 보기" width="180"><p><b>만들어 본 미리 보기</b>로고 원본 파일은 메일로 보내 주시면 시안을 만들어 드립니다.</p>'; box.querySelector('img').src = p.mock; qf.insertBefore(box, qf.firstChild); if (qf.logo && !qf.logo.value) qf.logo.value = '상품 쪽에서 미리 보기 만듦(원본은 메일로)'; }
+})();
