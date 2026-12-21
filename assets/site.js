@@ -219,3 +219,23 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
     x.send(pend.blob);
   };
 })();
+// 첫 화면 배너: 이번 달에 맞는 것부터, 5초마다 넘김(마우스를 올리면 멈춤)
+(function () {
+  var box = document.querySelector('.bn'); if (!box) return;
+  var sl = [].slice.call(box.querySelectorAll('.bn-s')), n = sl.length, cur = 0, t = null, m = new Date().getMonth() + 1;
+  var bar = box.querySelector('.bn-bar i'), num = box.querySelector('.bn-n b');
+  var fit = sl.map(function (s, i) { return s.dataset.months.split(',').indexOf(String(m)) >= 0 ? i : -1; }).filter(function (i) { return i >= 0; });
+  // 이번 달에 맞지 않는 철 배너(여름에 겨울 등)는 빼고 돈다
+  var on = sl.map(function (s, i) { return i; }).filter(function (i) { return !sl[i].dataset.months || fit.indexOf(i) >= 0; });
+  sl.forEach(function (s, i) { if (on.indexOf(i) < 0) s.remove(); });
+  n = on.length; box.querySelector('.bn-n').innerHTML = '<b>1</b> / ' + n;
+  num = box.querySelector('.bn-n b');
+  function show(k) { cur = (k + n) % n; on.forEach(function (idx, j) { sl[idx].hidden = j !== cur; }); num.textContent = cur + 1; bar.style.width = ((cur + 1) / n * 100) + '%'; }
+  function go() { clearInterval(t); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) t = setInterval(function () { show(cur + 1); }, 5000); }
+  box.querySelector('.bn-prev').addEventListener('click', function () { show(cur - 1); go(); });
+  box.querySelector('.bn-next').addEventListener('click', function () { show(cur + 1); go(); });
+  box.addEventListener('mouseenter', function () { clearInterval(t); }); box.addEventListener('mouseleave', go);
+  var x0 = null; box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  box.addEventListener('touchend', function (e) { if (x0 === null) return; var d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 40) { show(cur + (d < 0 ? 1 : -1)); go(); } x0 = null; });
+  show(0); go();
+})();
