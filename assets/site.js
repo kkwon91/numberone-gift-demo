@@ -230,7 +230,7 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
   sl.forEach(function (s, i) { if (on.indexOf(i) < 0) s.remove(); });
   n = on.length; box.querySelector('.bn-n').innerHTML = '<b>1</b> / ' + n;
   num = box.querySelector('.bn-n b');
-  function show(k) { cur = (k + n) % n; on.forEach(function (idx, j) { sl[idx].hidden = j !== cur; }); num.textContent = cur + 1; bar.style.width = ((cur + 1) / n * 100) + '%'; }
+  function show(k) { cur = (k + n) % n; on.forEach(function (idx, j) { sl[idx].hidden = j !== cur; sl[idx].setAttribute('aria-label', (j + 1) + ' / ' + n); }); num.textContent = cur + 1; bar.style.width = ((cur + 1) / n * 100) + '%'; }
   function go() { clearInterval(t); if (!matchMedia('(prefers-reduced-motion: reduce)').matches) t = setInterval(function () { show(cur + 1); }, 5000); }
   box.querySelector('.bn-prev').addEventListener('click', function () { show(cur - 1); go(); });
   box.querySelector('.bn-next').addEventListener('click', function () { show(cur + 1); go(); });
