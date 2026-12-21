@@ -41,7 +41,9 @@
   // 견적 요청
   var qf = $('#quoteForm');
   if (qf) {
-    var it = new URLSearchParams(location.search).get('item'); if (it && qf.item) qf.item.value = it;
+    var qs = new URLSearchParams(location.search), it = qs.get('item'); if (it && qf.item) qf.item.value = it;
+    if (/^\d{3,7}$/.test(qs.get('code') || '') && qf.code) qf.code.value = qs.get('code');
+    if (/^\d{1,6}$/.test(qs.get('qty') || '') && qf.qty) qf.qty.value = qs.get('qty');
     qf.addEventListener('submit', function (e) {
       e.preventDefault();
       var msg = $('.qmsg', qf); msg.hidden = false; msg.className = 'qmsg';
