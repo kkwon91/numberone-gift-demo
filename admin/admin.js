@@ -16,7 +16,7 @@
   function log(t) { var l = LS.get('ng_log', []); l.unshift({ at: new Date().toLocaleString('ko-KR'), who: '관리자', t: t }); LS.set('ng_log', l.slice(0, 200)); }
 
   // 로그인(시연 계정)
-  if (sessionStorage.getItem('ng_admin') === '1') boot();
+  if (sessionStorage.getItem('ng_admin') === '1') setTimeout(boot); // V 가 아래에서 정해진 뒤에
   $('#lf').addEventListener('submit', function (e) {
     e.preventDefault();
     if (this.id.value === 'numberone' && this.pw.value === 'demo1234') { sessionStorage.setItem('ng_admin', '1'); boot(); } else $('.err', this).hidden = false;
@@ -51,6 +51,7 @@
         q.map(function (x, i) { return '<tr data-i="' + esc(x.no) + '"' + (cur && x.no === cur.no ? ' class="sel"' : '') + '><td>' + esc(x.no) + (x.example ? '<span class="ex">예시</span>' : '') + '<br><span class="muted">' + new Date(x.at).toLocaleDateString('ko-KR') + '</span></td><td>' + esc(x.org || '-') + '</td><td>' + esc(x.item) + '<br>' + esc(x.qty) + '개</td><td>' + esc(x.due) + '</td><td><span class="st ' + stC(x.status) + '">' + esc(x.status) + '</span></td></tr>'; }).join('') +
         '</tbody></table>' + (cur ? '<div class="panel"><h2 style="margin-top:0">' + esc(cur.no) + '</h2><dl>' +
         [['기관·회사', cur.org], ['담당자', cur.name], ['연락처', cur.contact], ['품목', cur.item], ['수량', cur.qty + '개'], ['받을 날', cur.due], ['예산', cur.budget], ['몰 상품 번호', cur.code], ['로고·문구', cur.logo], ['남길 말', cur.memo], ['소식 받기', cur.ad ? '동의' : '-']].map(function (r) { return '<dt>' + r[0] + '</dt><dd>' + esc(r[1] || '-') + '</dd>'; }).join('') +
+        (cur.logoFile && /^https:\/\/|^http:\/\/127\.0\.0\.1/.test(cur.logoFile.url) ? '<dt>로고 파일</dt><dd class="lfile">' + (/^image\/(png|jpeg|gif|webp)$/.test(cur.logoFile.type) ? '<img src="' + esc(cur.logoFile.url) + '" alt="손님이 보낸 로고" width="140"><br>' : '') + '<a href="' + esc(cur.logoFile.url) + '" target="_blank" rel="noopener">' + esc(cur.logoFile.name) + ' 받기</a> <span class="muted">' + Math.max(1, Math.round(cur.logoFile.size / 1024)) + 'KB</span></dd>' : '') +
         '</dl><label>단계<select id="stSel">' + STEPS.map(function (s) { return '<option' + (s === cur.status ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></label><div class="row"><button class="btn blue sm" id="mkProof">시안 올리기</button><span class="muted">손님은 접수 번호와 연락처 끝 네 자리로 시안을 봅니다</span></div><p id="pmsg" class="ok"></p></div>' : '') + '</div>');
       $$('tr[data-i]').forEach(function (tr) { tr.addEventListener('click', function () { V.quotes(tr.dataset.i); }); });
       if (!cur) return;

@@ -691,3 +691,22 @@ input,select,textarea,button{font-family:inherit}
   .mk-ctl input[type=color]{width:44px;height:44px}
   .mk-reset{min-height:44px;padding:0 6px}
 }
+
+.hero{background:#0A5BD3;color:#fff}
+.hero h1,.hero h1 .nw{color:#fff}.hero h1 .hk{color:#fff;text-decoration:underline;text-decoration-color:#7FB4FF;text-decoration-thickness:4px;text-underline-offset:8px}
+.hero .say{color:#fff}
+.hero .lead{color:#E6EFFC}.hero .lead b{color:#fff}
+.hero-go{color:#D6E5FB}.hero-go a,.hero-go .hero-tel{color:#fff}
+.hero .hb-fill,.hero .btn.blue{background:#fff;color:#0A5BD3;border:1px solid #fff}
+.hero .hb-fill:hover{background:#EAF2FF}
+.hero .hb-line,.hero .btn.line{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.75)}
+.hero .hb-line:hover{background:rgba(255,255,255,.12)}
+.hero-ph img{box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.qfile{display:grid;grid-template-columns:auto auto 1fr;align-items:center;gap:6px 12px;margin:0 0 16px}
+.qfile-l{font-weight:600;font-size:15px}
+.qfile-b{height:44px;padding:0 16px;font-size:15px}
+.qfile-n{font-size:15px;color:#333;min-width:0;overflow-wrap:anywhere}
+.qfile-x{margin-left:8px;min-height:44px;padding:0 10px;background:none;border:0;color:var(--b);font:inherit;text-decoration:underline;cursor:pointer}
+.qfile small{grid-column:1/-1;color:var(--m);font-size:14px}
+@media (max-width:600px){.qfile{grid-template-columns:1fr}.qfile-b{width:100%}}
+.lfile img{display:block;margin:2px 0 6px;border:1px solid var(--line);border-radius:6px;background:#fff}

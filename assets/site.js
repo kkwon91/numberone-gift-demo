@@ -1,3 +1,9 @@
+// 작은 IndexedDB 보관함(파일을 쪽 사이로 넘길 때)
+window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
+  function open(cb) { if (dbp) return dbp.then(cb, function () {}); dbp = new Promise(function (ok, no) { var r = indexedDB.open('ng', 1); r.onupgradeneeded = function () { r.result.createObjectStore('kv'); }; r.onsuccess = function () { ok(r.result); }; r.onerror = no; }); dbp.then(cb, function () {}); }
+  function tx(m, f) { open(function (db) { try { f(db.transaction('kv', m).objectStore('kv')); } catch (e) {} }); }
+  return { set: function (k, v) { tx('readwrite', function (s) { s.put(v, k); }); }, del: function (k) { tx('readwrite', function (s) { s.delete(k); }); }, get: function (k, cb) { tx('readonly', function (s) { var r = s.get(k); r.onsuccess = function () { cb(r.result); }; r.onerror = function () { cb(null); }; }); } };
+})();
 // 넘버원기프트 미리보기 동작. 서버 없이 이 브라우저 localStorage 에만 저장(관리자 시연과 같은 저장소).
 (function () {
   var LS = { get: function (k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
@@ -50,14 +56,18 @@
       var need = [['item', '무엇을'], ['qty', '몇 개'], ['due', '언제까지'], ['contact', '연락처']].filter(function (f) { return !qf[f[0]].value.trim(); });
       if (need.length) { msg.classList.add('err'); msg.textContent = need.map(function (f) { return f[1]; }).join(', ') + ' 칸을 적어 주세요.'; qf[need[0][0]].focus(); return; }
       if (!qf.agree.checked) { msg.classList.add('err'); msg.textContent = '[필수] 개인정보 수집·이용에 동의해 주세요. 동의하지 않으시면 전화로 상담하실 수 있습니다.'; return; }
+      var go = function (lf) {
       var list = LS.get('ng_quotes', []);
       var d = new Date(); var ymd = String(d.getFullYear()).slice(2) + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
       var no = 'N-' + ymd + '-' + ('00' + (list.filter(function (q) { return q.no.indexOf('N-' + ymd) === 0; }).length + 1)).slice(-3);
       var sel = qf.item.options[qf.item.selectedIndex].text;
-      list.unshift({ no: no, at: d.toISOString(), item: sel, qty: qf.qty.value, due: qf.due.value, contact: qf.contact.value, org: qf.org.value, name: qf.name.value, budget: qf.budget.value, code: qf.code.value, logo: qf.logo.value, memo: qf.memo.value, ad: qf.ad.checked, status: '새 문의' });
+      list.unshift({ no: no, at: d.toISOString(), item: sel, qty: qf.qty.value, due: qf.due.value, contact: qf.contact.value, org: qf.org.value, name: qf.name.value, budget: qf.budget.value, code: qf.code.value, logo: qf.logo.value, memo: qf.memo.value, ad: qf.ad.checked, status: '새 문의', logoFile: lf || null });
       LS.set('ng_quotes', list);
-      msg.innerHTML = '미리보기라 실제로 보내지지 않았습니다.<br>이 브라우저의 관리자 시연 화면에 접수 번호 <b>' + no + '</b>로 들어갔습니다.<br>지금 견적은 02-936-○○○○ 이나 메일로 주세요.';
-      qf.reset();
+      msg.innerHTML = '미리보기라 견적 내용은 실제로 보내지지 않았습니다.<br>이 브라우저의 관리자 시연 화면에 접수 번호 <b>' + no + '</b>로 들어갔습니다.' + (lf ? '<br>로고 파일(' + lf.name.replace(/[&<>]/g, '') + ')은 서버에 올라가 관리자 화면에서 받을 수 있습니다.' : '') + '<br>지금 견적은 02-936-○○○○ 이나 메일로 주세요.';
+      qf.reset(); if (window.__ngClear) window.__ngClear();
+      };
+      var btn = qf.querySelector('[type=submit]');
+      if (window.__ngUpload) { if (btn) btn.disabled = true; msg.textContent = '로고 파일을 보내는 중입니다…'; window.__ngUpload(function (lf, err) { if (btn) btn.disabled = false; if (err) { msg.classList.add('err'); msg.textContent = err; return; } go(lf); }); } else go(null);
     });
   }
 
@@ -164,10 +174,11 @@
     cv.style.left = (ox + pos.x * bw - cv.width / 2) + 'px'; cv.style.top = (oy + pos.y * bh - cv.height / 2) + 'px'; }
   function save() { try { var o = document.createElement('canvas'), n = 360, s = n / base.clientWidth; o.width = n; o.height = Math.round(base.clientHeight * s); var x = o.getContext('2d'); x.drawImage(base, 0, 0, o.width, o.height); x.drawImage(cv, (parseFloat(cv.style.left) - base.offsetLeft) * s, (parseFloat(cv.style.top) - base.offsetTop) * s, cv.width * s, cv.height * s); window.__ngMock = o.toDataURL('image/jpeg', .8); if (window.__ngRun) window.__ngRun(); } catch (e) {} }
   file.addEventListener('change', function () { var f = file.files[0]; if (!f) return; if (f.size > 8e6) { alert('8MB 보다 작은 파일을 올려 주세요.'); return; }
+    if (window.NGDB) NGDB.set('logo', { blob: f, name: f.name, type: f.type });
     var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { src = im; kind = 'img'; txt.value = ''; ctl.hidden = false; white.closest('label').hidden = false; draw(); if (innerWidth < 900) stage.scrollIntoView({ behavior: 'smooth', block: 'start' }); }; im.src = rd.result; }; rd.readAsDataURL(f); });
   txt.addEventListener('input', function () { kind = txt.value.trim() ? 'txt' : (src ? 'img' : ''); ctl.hidden = !kind; white.closest('label').hidden = kind === 'txt'; mono.closest('label').hidden = kind === 'txt'; if (kind === 'txt') src = null; draw(); });
   [size, white, mono, col].forEach(function (e) { e.addEventListener('input', draw); });
-  tools.querySelector('.mk-reset').addEventListener('click', function () { src = null; kind = ''; txt.value = ''; file.value = ''; pos = { x: 0.5, y: 0.5 }; size.value = 26; ctl.hidden = true; cv.hidden = true; window.__ngMock = ''; if (window.__ngRun) window.__ngRun(); });
+  tools.querySelector('.mk-reset').addEventListener('click', function () { src = null; kind = ''; txt.value = ''; file.value = ''; pos = { x: 0.5, y: 0.5 }; size.value = 26; ctl.hidden = true; cv.hidden = true; window.__ngMock = ''; if (window.NGDB) NGDB.del('logo'); if (window.__ngRun) window.__ngRun(); });
   var drag = null;
   cv.addEventListener('pointerdown', function (e) { drag = { sx: e.clientX, sy: e.clientY, px: pos.x, py: pos.y }; cv.setPointerCapture(e.pointerId); e.preventDefault(); });
   cv.addEventListener('pointermove', function (e) { if (!drag) return; pos.x = Math.min(1, Math.max(0, drag.px + (e.clientX - drag.sx) / base.clientWidth)); pos.y = Math.min(1, Math.max(0, drag.py + (e.clientY - drag.sy) / base.clientHeight)); place(); });
@@ -181,5 +192,30 @@
   var code = new URLSearchParams(location.search).get('code'); if (!p || !code || p.code !== code) return;
   var line = '고른 구성: ' + [p.print && '인쇄 ' + p.print, p.pack && '포장 ' + p.pack].filter(Boolean).join(', ') + (p.est ? ' · 예상 금액 ' + Math.round(p.est).toLocaleString('ko-KR') + '원(부가세·배송비 별도)' : '');
   if (qf.memo && !qf.memo.value) qf.memo.value = line;
-  if (p.mock) { var box = document.createElement('div'); box.className = 'qmock'; box.innerHTML = '<img alt="상품 쪽에서 만들어 본 로고 미리 보기" width="180"><p><b>만들어 본 미리 보기</b>로고 원본 파일은 메일로 보내 주시면 시안을 만들어 드립니다.</p>'; box.querySelector('img').src = p.mock; qf.insertBefore(box, qf.firstChild); if (qf.logo && !qf.logo.value) qf.logo.value = '상품 쪽에서 미리 보기 만듦(원본은 메일로)'; }
+  if (p.mock) { var box = document.createElement('div'); box.className = 'qmock'; box.innerHTML = '<img alt="상품 쪽에서 만들어 본 로고 미리 보기" width="180"><p><b>만들어 본 미리 보기</b>로고 파일과 함께 보내 주시면 이 그림을 보고 시안을 만들어 드립니다.</p>'; box.querySelector('img').src = p.mock; qf.insertBefore(box, qf.firstChild); if (qf.logo && !qf.logo.value) qf.logo.value = '상품 쪽에서 미리 보기 만듦'; }
+})();
+
+// 로고 파일 — 상품 쪽에서 고른 파일을 이 브라우저 안(IndexedDB)에 잠깐 두었다가, 견적을 보낼 때 운영 서버에 올린다
+(function () {
+  var qf = document.getElementById('quoteForm'); if (!qf) return;
+  var meta = document.querySelector('meta[name=ng-ops]'), OPS = meta ? meta.content : '';
+  var inp = qf.querySelector('input[name=logofile]'), nm = qf.querySelector('.qfile-n'), pend = null;
+  function show() { nm.innerHTML = ''; if (!pend) { nm.textContent = '고른 파일 없음'; return; }
+    var t = document.createElement('span'); t.textContent = pend.name + ' (' + Math.max(1, Math.round(pend.blob.size / 1024)) + 'KB)'; nm.appendChild(t);
+    var x = document.createElement('button'); x.type = 'button'; x.className = 'qfile-x'; x.textContent = '빼기'; x.onclick = function () { pend = null; inp.value = ''; if (window.NGDB) NGDB.del('logo'); show(); }; nm.appendChild(x); }
+  if (inp) inp.addEventListener('change', function () { var f = inp.files[0]; if (!f) return; if (f.size > 10 * 1024 * 1024) { alert('10MB 보다 작은 파일을 골라 주세요. 큰 파일은 메일로 보내 주세요.'); inp.value = ''; return; } pend = { blob: f, name: f.name }; show(); });
+  var p; try { p = JSON.parse(localStorage.getItem('ng_pick') || 'null'); } catch (e) { p = null; }
+  var code = new URLSearchParams(location.search).get('code');
+  if (window.NGDB && p && code && p.code === code) NGDB.get('logo', function (v) { if (v && v.blob && !pend) { pend = { blob: v.blob, name: v.name || '로고' }; show(); if (qf.logo && /원본은 메일로/.test(qf.logo.value)) qf.logo.value = ''; } });
+  window.__ngClear = function () { pend = null; if (window.NGDB) NGDB.del('logo'); show(); };
+  window.__ngUpload = function (done) {
+    if (!pend) return done(null);
+    if (!OPS) return done(null, '로고 파일을 보낼 곳이 정해지지 않았습니다. 메일로 보내 주세요.');
+    var x = new XMLHttpRequest(); x.open('POST', OPS + 'up?site=numberone&name=' + encodeURIComponent(pend.name)); x.setRequestHeader('content-type', 'application/octet-stream'); x.timeout = 60000;
+    x.onload = function () { var r; try { r = JSON.parse(x.responseText); } catch (e) { r = {}; }
+      if (r.ok) return done({ name: r.name, size: r.size, type: r.type, url: OPS + r.url });
+      done(null, { type: '로고 파일 종류를 읽지 못했습니다. 그림·PDF·AI·EPS·포토샵 파일로 보내 주세요.', big: '10MB 보다 작은 파일로 보내 주세요. 큰 파일은 메일로 받습니다.', rate: '잠시 뒤 다시 보내 주세요.' }[r.err] || '로고 파일을 보내지 못했습니다. 빼기를 누르고 견적만 보내신 뒤 메일로 보내 주세요.'); };
+    x.onerror = x.ontimeout = function () { done(null, '로고 파일을 보내지 못했습니다. 빼기를 누르고 견적만 보내신 뒤 메일로 보내 주세요.'); };
+    x.send(pend.blob);
+  };
 })();
