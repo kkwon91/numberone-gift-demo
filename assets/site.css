@@ -791,3 +791,14 @@ input,select,textarea,button{font-family:inherit}
 .steps:not(.v) li:nth-child(3n+1){padding-left:0}
 @media (max-width:900px){.steps:not(.v){grid-template-columns:1fr 1fr}.steps:not(.v) li:nth-child(n){padding-left:0;padding-right:12px}}
 @media (max-width:560px){.steps:not(.v){grid-template-columns:1fr;row-gap:18px}}
+
+.dt{max-width:860px;margin:0 auto;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.dt-in img{display:block;width:100%;height:auto}
+.dt.fold .dt-in{max-height:1400px;overflow:hidden}
+.dt.open .dt-in{max-height:none}
+.dt-more{text-align:center;margin:16px 0 0}
+.dt-more .btn{min-width:220px}
+.dt-s .note{max-width:860px;margin:12px auto 0}
+@media (max-width:720px){.dt{border-radius:8px}.dt.fold .dt-in{max-height:1000px}}
+.dt.fold.open .dt-in{max-height:none}
+.dt-in img{width:auto;max-width:100%;margin:0 auto}

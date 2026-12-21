@@ -239,3 +239,11 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
   box.addEventListener('touchend', function (e) { if (x0 === null) return; var d = e.changedTouches[0].clientX - x0; if (Math.abs(d) > 40) { show(cur + (d < 0 ? 1 : -1)); go(); } x0 = null; });
   show(0); go();
 })();
+// 상품 상세 펼치기
+document.querySelectorAll('.dt-more button').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var d = document.getElementById(b.getAttribute('aria-controls')); var open = !d.classList.contains('open');
+    d.classList.toggle('open', open); b.setAttribute('aria-expanded', open); b.textContent = open ? '상세 접기' : '상세 모두 보기';
+    if (!open) d.scrollIntoView({ block: 'start' });
+  });
+});
