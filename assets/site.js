@@ -14,9 +14,9 @@
   var copy = LS.get('ng_copy', {});
   if (copy.heroSub) { var hs = $('.ht-s'); if (hs) hs.textContent = copy.heroSub; }
 
-  // 계절 탭 — 관리자에서 고정한 계절이 먼저, 없으면 달로 고름(6~8 여름, 10~3 겨울, 그 밖 사계절)
+  // 계절 탭 — 관리자에서 고정한 계절이 먼저, 없으면 달로 고름(5~8 여름, 11~2 겨울, 3~4·9~10 사계절). 홈 첫 화면 달 표기와 같은 값.
   var m = new Date().getMonth() + 1;
-  var auto = (m >= 6 && m <= 8) ? 'summer' : (m >= 9 || m <= 2) ? 'winter' : 'always';
+  var auto = (m >= 5 && m <= 8) ? 'summer' : (m >= 11 || m <= 2) ? 'winter' : 'always';
   var pin = LS.get('ng_season_pin', '') || auto;
   $$('[data-season]').forEach(function (box) {
     function show(k) {
