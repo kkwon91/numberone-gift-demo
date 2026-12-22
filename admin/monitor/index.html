@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>관리자 | 넘버원기프트</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../admin.css">
+</head><body>
+<div class="pv">관리자 시연 화면입니다. 예시 데이터는 이 브라우저에만 저장됩니다.</div>
+<section id="login" class="login"><form id="lf"><h1>넘버원기프트 관리자</h1><label>아이디<input name="id" autocomplete="username"></label><label>비밀번호<input name="pw" type="password" autocomplete="current-password"></label><button class="btn red" type="submit">들어가기</button><p class="muted">시연 계정 numberone / demo1234</p><p class="err" hidden>아이디나 비밀번호가 맞지 않습니다.</p></form></section>
+<div id="app" class="app" hidden>
+<aside class="side"><p class="brand">넘버원기프트 <b>관리자</b></p>
+<nav id="menu">
+<a data-v="today" class="on">오늘</a>
+<a data-v="monitor">모니터</a>
+<a data-v="quotes">견적 요청 <span class="cnt" id="cntNew"></span></a>
+<a data-v="proofs">시안</a>
+<a data-v="season">계절 진열</a>
+<a data-v="cases">납품 사례</a>
+<a data-v="copy">문구 수정</a>
+<a data-v="log">변경 기록</a>
+<p class="grp">범위 확인 중</p>
+<a data-v="scope" class="dim">입금·세금계산서</a>
+<a data-v="scope" class="dim">고객 관리</a>
+</nav>
+<p class="side-f"><a href="../../" target="_blank">홈페이지 보기</a> · <a href="#" id="logout">나가기</a></p>
+</aside>
+<main class="main" id="view"></main>
+</div>
+<script src="../monitor.js"></script>
+<script src="../admin.js"></script>
+</body></html>

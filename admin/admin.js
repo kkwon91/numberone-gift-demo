@@ -1,5 +1,5 @@
 // 넘버원기프트 관리자 시연. 서버 없이 localStorage(홈페이지 미리보기와 같은 저장소).
-// 베이직 범위: 문구 수정·문의함(견적 요청)·변경 기록·방문 분석 + 운영에 맞춘 시안·계절 진열·납품 사례.
+// 베이직 범위: 문구 수정·문의함(견적 요청)·변경 기록·모니터 + 운영에 맞춘 시안·계절 진열·납품 사례.
 (function () {
   var LS = { get: function (k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, set: function (k, v) { localStorage.setItem(k, JSON.stringify(v)); } };
   var $ = function (s, el) { return (el || document).querySelector(s); };
@@ -26,7 +26,8 @@
   function boot() {
     $('#login').hidden = true; $('#app').hidden = false;
     $$('#menu a').forEach(function (a) { a.addEventListener('click', function () { $$('#menu a').forEach(function (b) { b.classList.remove('on'); }); a.classList.add('on'); V[a.dataset.v](); }); });
-    V.today();
+    // /admin/monitor/ 로 바로 들어오면 모니터부터
+    $('#menu a[data-v=' + (/\/monitor\/?$/.test(location.pathname) ? 'monitor' : 'today') + ']').click();
   }
   function count() { var n = quotes().filter(function (q) { return q.status === '새 문의'; }).length; $('#cntNew').textContent = n || ''; }
   var view = function (h) { $('#view').innerHTML = h; count(); };
@@ -94,10 +95,7 @@
       $('#sv').addEventListener('click', function () { c.heroSub = $('#hs').value.trim(); LS.set('ng_copy', c); log('첫 화면 소개 문장 고침'); $('#cmsg').textContent = '저장했습니다. 홈페이지를 새로 고치면 보입니다.'; });
       $('#rs').addEventListener('click', function () { delete c.heroSub; LS.set('ng_copy', c); log('첫 화면 소개 문장 처음으로'); V.copy(); });
     },
-    visits: function () {
-      var v = LS.get('ng_visits', {}); var rows = Object.keys(v).sort(function (a, b) { return v[b] - v[a]; });
-      view('<h1>방문 분석</h1><p class="desc">시연에서는 이 브라우저에서 연 쪽만 셉니다. 공개 뒤에는 방문자 전체, 들어온 곳(검색·AI 답·몰), 전화·견적 요청 누름을 봅니다.</p><table><thead><tr><th>쪽</th><th>열어 본 횟수</th></tr></thead><tbody>' + rows.map(function (k) { return '<tr><td>' + esc(k) + '</td><td>' + v[k] + '</td></tr>'; }).join('') + '</tbody></table>');
-    },
+    monitor: function () { window.NGMonitor(view, { esc: esc, visits: function () { return LS.get('ng_visits', {}); } }); },
     log: function () {
       var l = LS.get('ng_log', []);
       view('<h1>변경 기록</h1><p class="desc">누가 언제 무엇을 바꿨는지 남습니다.</p>' + (l.length ? '<table><thead><tr><th>때</th><th>누가</th><th>무엇을</th></tr></thead><tbody>' + l.map(function (x) { return '<tr><td>' + esc(x.at) + '</td><td>' + esc(x.who) + '</td><td>' + esc(x.t) + '</td></tr>'; }).join('') + '</tbody></table>' : '<p class="muted">아직 바꾼 것이 없습니다.</p>'));
