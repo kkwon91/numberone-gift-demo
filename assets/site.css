@@ -344,6 +344,8 @@ h1,h2,h3{color:var(--k);margin:0}
 .ih-ph{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:12px;width:100%}
 .ih-ph img{width:100%;height:auto;aspect-ratio:1;object-fit:contain;display:block}
 .ih-art figcaption{margin-top:10px;font-size:13px;color:var(--m);align-self:flex-start}
+.certs{display:grid;grid-template-columns:repeat(2,minmax(0,391px));gap:0 24px}
+@media (max-width:600px){.certs{grid-template-columns:minmax(0,391px)}}
 .cert{margin:24px 0 0;max-width:391px}
 .cert img{width:100%;height:auto;border:1px solid var(--line);display:block}
 .cert figcaption{margin-top:8px;font-size:13px;color:var(--m)}
