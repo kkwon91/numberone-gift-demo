@@ -10,15 +10,8 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
 
-  // 방문 기록(시연용 방문 분석)
-  var v = LS.get('ng_visits', {}); var p = location.pathname.replace(/.*numberone-gift-demo/, '') || '/'; v[p] = (v[p] || 0) + 1; LS.set('ng_visits', v);
-
   // 휴대폰 메뉴
   var mnu = $('.mnu'); if (mnu) mnu.addEventListener('click', function () { var hd = $('.hd'); var o = hd.classList.toggle('open'); mnu.setAttribute('aria-expanded', o); });
-
-  // 관리자에서 바꾼 문구(시연)
-  var copy = LS.get('ng_copy', {});
-  if (copy.heroSub) { var hs = $('.ht-s'); if (hs) hs.textContent = copy.heroSub; }
 
   // 계절 탭 — 관리자에서 고정한 계절이 먼저, 없으면 달로 고름(5~8 여름, 11~2 겨울, 3~4·9~10 사계절). 홈 첫 화면 달 표기와 같은 값.
   var m = new Date().getMonth() + 1;
@@ -37,13 +30,6 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
   $$('[data-months]').forEach(function (li) { if (li.dataset.months.split(',').indexOf(String(m)) >= 0) li.classList.add('now'); });
 
 
-  // 납품 사례(관리자에서 붙여 넣은 기록) — 이름 공개 '예'가 아니면 갈래만, 금액은 싣지 않음
-  var ct = $('.ct tbody'); var cs = LS.get('ng_cases', []).slice().sort(function (a, b) { var d = function (x) { var n = (String(x[0] || '').match(/\d+/g) || []).map(Number); if (n.length === 2) n.unshift(new Date().getFullYear()); if (n.length < 3) return 0; if (n[0] < 100) n[0] += 2000; return n[0] * 10000 + n[1] * 100 + n[2]; }; return d(b) - d(a); });
-  if (ct && cs.length) {
-    var e2 = function (t) { return String(t || '').replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
-    ct.innerHTML = cs.map(function (c) { return '<tr><td>' + e2(c[0]) + '</td><td>' + (String(c[7]).trim() === '예' ? e2(c[1]) : e2(c[2] || '기관')) + '</td><td>' + e2(c[3]) + '</td><td>' + e2(c[4]) + '</td><td>' + e2(c[5]) + '</td></tr>'; }).join('');
-  }
-
   // 견적 요청
   var qf = $('#quoteForm');
   if (qf) {
@@ -61,8 +47,8 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
       var d = new Date(); var ymd = String(d.getFullYear()).slice(2) + ('0' + (d.getMonth() + 1)).slice(-2) + ('0' + d.getDate()).slice(-2);
       var no = 'N-' + ymd + '-' + ('00' + (list.filter(function (q) { return q.no.indexOf('N-' + ymd) === 0; }).length + 1)).slice(-3);
       var sel = qf.item.options[qf.item.selectedIndex].text;
-      list.unshift({ no: no, at: d.toISOString(), item: sel, qty: qf.qty.value, due: qf.due.value, contact: qf.contact.value, org: qf.org.value, name: qf.name.value, budget: qf.budget.value, code: qf.code.value, logo: qf.logo.value, memo: qf.memo.value, ad: qf.ad.checked, status: '새 문의', logoFile: lf || null });
-      LS.set('ng_quotes', list);
+      list.unshift({ no: no, at: d.toISOString(), item: sel, qty: qf.qty.value, due: qf.due.value, contact: qf.contact.value, org: qf.org.value, name: qf.name.value, budget: qf.budget.value, code: qf.code.value, logo: qf.logo.value, memo: qf.memo.value, ad: qf.ad.checked, status: '새 문의', logoFile: lf || null, src: window.NGP ? NGP.src() : '' });
+      LS.set('ng_quotes', list); if (window.NGP) NGP.quoted();
       msg.innerHTML = '미리보기라 견적 내용은 실제로 보내지지 않았습니다.<br>이 브라우저의 관리자 시연 화면에 접수 번호 <b>' + no + '</b>로 들어갔습니다.' + (lf ? '<br>로고 파일(' + lf.name.replace(/[&<>]/g, '') + ')은 서버에 올라가 관리자 화면에서 받을 수 있습니다.' : '') + '<br>지금 견적은 02-936-○○○○ 이나 메일로 주세요.';
       qf.reset(); if (window.__ngClear) window.__ngClear();
       };
@@ -78,11 +64,10 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
     function proofs() { var l = LS.get('ng_proofs', []); if (!l.some(function (x) { return x.no === seed.no; })) l.push(seed); return l; }
     function render(pr) {
       var view = $('#proofView'); view.hidden = false;
-      var ic = document.querySelector('.ib .ic') ? '' : '';
       var E = function (t) { return String(t || '').replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }); };
       view.innerHTML = '<h2>' + E(pr.title) + '<span class="pv-st' + (pr.status === '확정' ? ' ok' : '') + '">' + pr.status + '</span></h2>' +
         (pr.example ? '<p class="muted">예시 시안입니다(실제 거래 아님).</p>' : '') +
-        '<div class="pv-art"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 32 a24 22 0 0 1 48 0 z" fill="#CB2323"/><path d="M20 32 a12 22 0 0 1 12 -22 a12 22 0 0 1 12 22 z" fill="#fff"/><path d="M32 10 a6 22 0 0 1 0 22 a6 22 0 0 1 0 -22" fill="#CB2323"/><rect x="24" y="20" width="16" height="7" fill="none" stroke="#1F2A44" stroke-dasharray="2 2"/><path d="M32 32 v18 a5 5 0 0 1 -10 0" fill="none" stroke="#1F2A44" stroke-width="3.5" stroke-linecap="round"/></svg><div><b>시안 내용</b><p>' + E(pr.spec) + '</p><p class="muted">점선 칸이 로고 자리입니다. 실제 시안은 이 자리에 그림 파일로 보입니다.</p></div></div>' +
+        (pr.img && LS.get('ng_img', {})[pr.img] ? '<p class="pv-img"><img src="' + LS.get('ng_img', {})[pr.img] + '" alt="인쇄 시안"></p><p>' + E(pr.spec) + '</p>' : '<div class="pv-art"><svg class="ic" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 32 a24 22 0 0 1 48 0 z" fill="#CB2323"/><path d="M20 32 a12 22 0 0 1 12 -22 a12 22 0 0 1 12 22 z" fill="#fff"/><path d="M32 10 a6 22 0 0 1 0 22 a6 22 0 0 1 0 -22" fill="#CB2323"/><rect x="24" y="20" width="16" height="7" fill="none" stroke="#1F2A44" stroke-dasharray="2 2"/><path d="M32 32 v18 a5 5 0 0 1 -10 0" fill="none" stroke="#1F2A44" stroke-width="3.5" stroke-linecap="round"/></svg><div><b>시안 내용</b><p>' + E(pr.spec) + '</p><p class="muted">점선 칸이 로고 자리입니다. 실제 시안은 이 자리에 그림 파일로 보입니다.</p></div></div>') +
         (pr.status === '확정' ? '<p><b>확정하셨습니다.</b> 결제와 제작 일정을 연락드립니다.</p>' :
         '<div class="pv-btns"><button class="btn blue" data-a="ok">이대로 진행</button><button class="btn line" data-a="fix">고쳐 주세요</button></div><div class="fixbox" hidden><textarea rows="3" placeholder="고칠 곳을 적어 주세요(예: 로고를 조금 더 크게)"></textarea><button class="btn red" data-a="send">고칠 곳 보내기</button></div>') +
         (pr.log && pr.log.length ? '<p class="muted">' + pr.log.map(E).join('<br>') + '</p>' : '');
@@ -92,7 +77,7 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
           if (b.dataset.a === 'ok') { x.status = '확정'; x.log = (x.log || []).concat(t + ' 손님이 이대로 진행을 눌렀습니다'); }
           if (b.dataset.a === 'fix') { $('.fixbox', view).hidden = false; return; }
           if (b.dataset.a === 'send') { var tx = $('textarea', view).value.trim(); if (!tx) return; x.status = '수정 요청'; x.log = (x.log || []).concat(t + ' 고칠 곳: ' + tx); }
-          LS.set('ng_proofs', l); render(x);
+          LS.set('ng_proofs', l); if (b.dataset.a === 'ok') { var st = LS.get('ng_qstatus', {}); st[x.no] = '확정'; LS.set('ng_qstatus', st); } render(x);
         });
       });
     }
