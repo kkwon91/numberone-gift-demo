@@ -121,3 +121,4 @@ table.wide{display:block;overflow-x:auto;white-space:nowrap}table.wide .cut{whit
 label input,label select,label textarea{font-weight:400;color:var(--k)}
 td .lk{min-height:0;padding:0;line-height:inherit;font-size:14px}td:has(.mv){white-space:nowrap}td .lk+.lk{margin-left:10px}td a{color:var(--b)}
 @media (max-width:900px){td .lk{padding:6px 0;margin:-6px 0}td .lk+.lk{margin-left:12px}.main{scroll-margin-top:60px}}
+@media (max-width:480px){.main>table td:has(.mv){white-space:nowrap}}
