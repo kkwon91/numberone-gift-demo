@@ -267,7 +267,7 @@
     },
 
     copy: function () {
-      var o = site().texts || {}, N = { season: '시기별 추천 소개 글', order: '주문 방법 소개 글', institution: '기관·학교 안내 소개 글', cases: '납품 사례 소개 글', callH: '전화·견적 안내 칸 제목', callS: '전화·견적 안내 칸 설명' };
+      var o = site().texts || {}, N = { use: '용도별 추천 소개 글', season: '시기별 추천 소개 글', order: '주문 방법 소개 글', institution: '기관·학교 안내 소개 글', cases: '납품 사례 소개 글', callH: '전화·견적 안내 칸 제목', callS: '전화·견적 안내 칸 설명' };
       view(head('문구 수정', '쪽마다 맨 위에 보이는 소개 글과, 아래쪽 전화·견적 안내 칸의 글을 고칩니다. 줄을 바꾸면 홈페이지에서도 줄이 바뀝니다.') + MSG + Object.keys(N).map(function (k) { return '<div class="panel form tx"><label>' + N[k] + '<textarea rows="2" data-k="' + k + '">' + esc(o[k] || D.texts[k]) + '</textarea></label><div class="row"><button type="button" class="btn blue sm" data-s="' + k + '">저장</button>' + (o[k] ? '<button type="button" class="btn line sm" data-r="' + k + '">처음 글로</button>' : '') + '</div></div>'; }).join('') + '<p class="hint">첫 화면 맨 위 글은 <a href="#slides">메인 슬라이드</a>에서 고칩니다.</p>');
       var sv = function (k, v) { var b = o[k] || D.texts[k]; if (save('texts.' + k, v === D.texts[k] ? null : v, N[k], b, v)) { show('copy'); ok(SAVED); } else ok('바뀐 내용이 없습니다.'); };
       on('[data-s]', 'click', function (b) { var v = $('[data-k=' + b.dataset.s + ']').value.trim(); if (!v) { ok('글을 적어 주세요.'); return; } sv(b.dataset.s, v); });

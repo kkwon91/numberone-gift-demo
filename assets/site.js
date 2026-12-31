@@ -26,6 +26,16 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
     show(pin);
   });
 
+  // 용도별 추천 탭(화살표 키로도 옮김)
+  $$('[data-use]').forEach(function (box) {
+    var tabs = $$('[role=tab]', box);
+    function pick(i, focus) { tabs.forEach(function (t, n) { var on = n === i; t.setAttribute('aria-selected', on); t.tabIndex = on ? 0 : -1; document.getElementById(t.getAttribute('aria-controls')).hidden = !on; }); if (focus) tabs[i].focus(); }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { pick(i); });
+      t.addEventListener('keydown', function (e) { var d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (d) { e.preventDefault(); pick((i + d + tabs.length) % tabs.length, true); } });
+    });
+  });
+
   // 지금 시기 표시
   $$('[data-months]').forEach(function (li) { if (li.dataset.months.split(',').indexOf(String(m)) >= 0) li.classList.add('now'); });
 
@@ -34,6 +44,7 @@ window.NGDB = (function () { if (!window.indexedDB) return null; var dbp;
   var qf = $('#quoteForm');
   if (qf) {
     var qs = new URLSearchParams(location.search), it = qs.get('item'); if (it && qf.item) qf.item.value = it;
+    var us = (qs.get('use') || '').replace(/[^가-힣A-Z·\s]/g, '').slice(0, 20); if (us) { qf.item.value = 'recommend'; qf.memo.value = '용도: ' + us; }
     if (/^\d{3,7}$/.test(qs.get('code') || '') && qf.code) qf.code.value = qs.get('code');
     if (/^\d{1,6}$/.test(qs.get('qty') || '') && qf.qty) qf.qty.value = qs.get('qty');
     qf.addEventListener('submit', function (e) {
